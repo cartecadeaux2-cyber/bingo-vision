@@ -116,9 +116,20 @@ button { cursor: pointer; }
 .phase-2 { background: #4a3018; color: #ffd7a8; }
 .phase-3 { background: #1d3a2c; color: var(--green); }
 .player-bar, .player-setup, .sheet-list { display: grid; gap: 12px; }
-.player-bar { grid-template-columns: repeat(4, 1fr); margin-top: 16px; }
+.player-bar { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 16px; }
 .player-setup { grid-template-columns: repeat(2, 1fr); }
-.player-bar article.one-away { outline: 2px solid var(--gold); }
+.sheet-cards { display: grid; gap: 10px; }
+.sheet-cards section { display: grid; gap: 4px; border-radius: 12px; }
+.sheet-cards h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.sheet-cards section.one-away { outline: 2px solid var(--gold); padding: 4px; }
 .player-bar header, .sheet-card header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .bingo-grid {
   display: grid;

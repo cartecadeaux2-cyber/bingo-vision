@@ -35,7 +35,6 @@ export interface PlayerDraft {
   id: string;
   name: string;
   sheetId: string;
-  cardId: string;
 }
 
 export interface Settings {

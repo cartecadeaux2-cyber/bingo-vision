@@ -24,6 +24,7 @@ export interface GameEvent {
 
 export interface RuntimePlayer {
   id: string;
+  ownerId: string;
   name: string;
   sheetId: string;
   cardId: string;
@@ -49,6 +50,7 @@ export interface MarkChange {
 
 export interface PlayerSeed {
   id: string;
+  ownerId?: string;
   name: string;
   sheetId: string;
   cardId: string;
@@ -169,6 +171,7 @@ export function createGame(players: PlayerSeed[], at = Date.now()): StepResult {
     finished: false,
     players: players.map((player) => ({
       id: player.id,
+      ownerId: player.ownerId || player.id,
       name: player.name,
       sheetId: player.sheetId,
       cardId: player.cardId,

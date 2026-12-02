@@ -25,22 +25,24 @@ function seeds(players: PlayerDraft[], sheets: SheetRecord[]): PlayerSeed[] {
   const ready: PlayerSeed[] = [];
   for (const player of players) {
     const name = player.name.trim();
-    if (!name || !player.cardId) continue;
+    if (!name || !player.sheetId) continue;
     const sheet = sheets.find((item) => item.id === player.sheetId);
-    const card = sheet?.cards.find((item) => item.id === player.cardId);
-    if (!card) continue;
-    ready.push({
-      id: player.id,
-      name,
-      sheetId: player.sheetId,
-      cardId: player.cardId,
-      cells: card.cells.map((cell) => ({
-        row: cell.row,
-        col: cell.col,
-        number: cell.number,
-        hasNumber: Boolean(cell.hasNumber && cell.number != null),
-      })),
-    });
+    if (!sheet) continue;
+    for (const card of sheet.cards) {
+      ready.push({
+        id: `${player.id}:${card.id}`,
+        ownerId: player.id,
+        name,
+        sheetId: player.sheetId,
+        cardId: card.id,
+        cells: card.cells.map((cell) => ({
+          row: cell.row,
+          col: cell.col,
+          number: cell.number,
+          hasNumber: Boolean(cell.hasNumber && cell.number != null),
+        })),
+      });
+    }
   }
   return ready;
 }
@@ -190,7 +192,13 @@ export function GameScreen({
   }, [introReady, live]);
 
   const game = history.present;
-  const names = new Map(players.map((player) => [player.id, player.name.trim()]));
+  const groups = new Map<string, typeof game.players>();
+  for (const card of game.players) {
+    const owner = card.ownerId || card.id;
+    const list = groups.get(owner) ?? [];
+    list.push(card);
+    groups.set(owner, list);
+  }
 
   async function useFile(file: File) {
     stream?.getTracks().forEach((track) => track.stop());
@@ -249,32 +257,43 @@ export function GameScreen({
       </div>
       <p className="status">{cameraError || status}</p>
       <div className="player-bar">
-        {game.players.map((player) => {
-          const objective = evaluateCard(player.cells, game.phase);
-          const won = game.winners.some((winner) => winner.playerId === player.id && winner.phase === game.phase);
-          return (
-            <article key={player.id} className={objective.isOneAway ? "one-away" : ""}>
-              <header>
-                <h2>{names.get(player.id) || player.name}</h2>
-                <span>
-                  {objective.linesCompleted} ligne{objective.linesCompleted > 1 ? "s" : ""}
-                  {objective.isOneAway ? " · plus qu'un" : ""}
-                  {won ? " · bingo" : ""}
-                </span>
-              </header>
-              <CardGrid
-                cells={player.cells}
-                compact
-                onToggle={(row, col) => {
-                  const cell = player.cells.find((item) => item.row === row && item.col === col);
-                  if (!cell?.hasNumber) return;
-                  apply([{ playerId: player.id, row, col, marked: !cell.marked }]);
-                  controlRef.current?.hold();
-                }}
-              />
-            </article>
-          );
-        })}
+        {[...groups.entries()].map(([owner, cards]) => (
+          <article key={owner}>
+            <header>
+              <h2>{cards[0]?.name}</h2>
+            </header>
+            <div className="sheet-cards">
+              {cards.map((player) => {
+                const objective = evaluateCard(player.cells, game.phase);
+                const won = game.winners.some((winner) => winner.playerId === player.id && winner.phase === game.phase);
+                const sheet = sheets.find((item) => item.id === player.sheetId);
+                const cardIndex = Math.max(0, sheet?.cards.findIndex((item) => item.id === player.cardId) ?? 0);
+                return (
+                  <section key={player.id} className={objective.isOneAway ? "one-away" : ""}>
+                    <h3>
+                      Carton {cardIndex + 1}
+                      <span>
+                        {objective.linesCompleted} ligne{objective.linesCompleted > 1 ? "s" : ""}
+                        {objective.isOneAway ? " · plus qu'un" : ""}
+                        {won ? " · bingo" : ""}
+                      </span>
+                    </h3>
+                    <CardGrid
+                      cells={player.cells}
+                      compact
+                      onToggle={(row, col) => {
+                        const cell = player.cells.find((item) => item.row === row && item.col === col);
+                        if (!cell?.hasNumber) return;
+                        apply([{ playerId: player.id, row, col, marked: !cell.marked }]);
+                        controlRef.current?.hold();
+                      }}
+                    />
+                  </section>
+                );
+              })}
+            </div>
+          </article>
+        ))}
       </div>
       <div className="event-log" aria-live="polite">
         {game.log.slice(-6).reverse().map((event) => (

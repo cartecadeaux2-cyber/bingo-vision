@@ -34,7 +34,7 @@ type Route =
 function slots(list: PlayerDraft[]): PlayerDraft[] {
   const next = list.slice(0, 4);
   while (next.length < 4) {
-    next.push({ id: uid("player"), name: "", sheetId: "", cardId: "" });
+    next.push({ id: uid("player"), name: "", sheetId: "" });
   }
   return next;
 }
@@ -97,7 +97,7 @@ export function App() {
     setSession((value) => value + 1);
     setRoute({ name: "game", resume });
     if (!resume) {
-      const names = players.map((player) => player.name.trim()).filter((name, index) => name && players[index].cardId);
+      const names = players.map((player) => player.name.trim()).filter((name, index) => name && players[index].sheetId);
       void audio.intro(names).then(() => setIntroReady(true));
     }
     try {

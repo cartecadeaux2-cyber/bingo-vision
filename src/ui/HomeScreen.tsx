@@ -26,7 +26,7 @@ export function HomeScreen({
         </li>
         <li>
           <strong>Joueurs</strong>
-          <span>Un prénom, une feuille, un carton</span>
+          <span>Un prénom, une feuille</span>
         </li>
         <li>
           <strong>Table</strong>
