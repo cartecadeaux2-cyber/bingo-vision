@@ -1,0 +1,9 @@
+node_modules/
+dist/
+backups/*
+!backups/.gitkeep
+.env
+.env.*
+*.log
+.DS_Store
+*.tsbuildinfo
