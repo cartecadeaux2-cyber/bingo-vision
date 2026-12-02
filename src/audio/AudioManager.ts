@@ -104,11 +104,43 @@ export class AudioManager {
         priority: 10,
         run: async () => {
           if (names.length) await this.speak(`Les joueurs sont ${frenchList(names)}.`);
-          await this.speak("Êtes-vous prêts à commencer ?");
+          await this.speak("Prêts à commencer ?");
           await this.speak("C'est parti !");
           resolve();
         },
       });
+    });
+  }
+
+  callNumber(number: number) {
+    this.enqueue({
+      id: `call:${number}:${Date.now()}`,
+      priority: 20,
+      run: async () => {
+        await this.tone();
+        await this.speak(String(number));
+      },
+    });
+  }
+
+  private tone(): Promise<void> {
+    const ctx = this.context;
+    if (!ctx || this.volume <= 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 620;
+      gain.gain.value = 0.0001;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      const now = ctx.currentTime;
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.07 * this.volume), now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.18);
+      osc.onended = () => resolve();
+      window.setTimeout(resolve, 220);
     });
   }
 

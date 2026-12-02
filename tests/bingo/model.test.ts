@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMarkChanges, createGame, undoGame, commitGame, type PlayerSeed } from "../../src/game/model";
+import { applyMarkChanges, callNumber, createGame, undoGame, commitGame, type PlayerSeed } from "../../src/game/model";
 
 const LAYOUT: (number | null)[][] = [
   [null, 12, 23, null, 45, 56, null, 78, null],
@@ -123,6 +123,19 @@ describe("partie", () => {
     expect(state.present.players[0].cells.filter((cell) => cell.marked)).toHaveLength(4);
     state = commitGame(state, state.present);
     expect(state.past.length).toBeGreaterThan(0);
+  });
+
+  it("coche le numéro sur chaque carton qui l'a", () => {
+    const game = createGame([seed("a", "Lucas"), seed("b", "Emma")], 1).game;
+    const called = callNumber(game, 12, 2);
+    expect(called.game.drawn).toEqual([12]);
+    expect(called.game.players.every((player) => player.cells.find((cell) => cell.number === 12)?.marked)).toBe(true);
+    const removed = callNumber(called.game, 12, 3);
+    expect(removed.game.drawn).toEqual([]);
+    expect(removed.game.players.every((player) => !player.cells.find((cell) => cell.number === 12)?.marked)).toBe(true);
+    const absent = callNumber(game, 2, 4);
+    expect(absent.game.drawn).toEqual([2]);
+    expect(absent.events).toHaveLength(0);
   });
 
   it("retire une pièce sans relancer le même bingo", () => {

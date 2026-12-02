@@ -39,6 +39,7 @@ export interface GameModel {
   log: GameEvent[];
   oneAway: Record<string, boolean>;
   emitted: string[];
+  drawn: number[];
 }
 
 export interface MarkChange {
@@ -187,10 +188,28 @@ export function createGame(players: PlayerSeed[], at = Date.now()): StepResult {
     log: [],
     oneAway: {},
     emitted: [],
+    drawn: [],
   };
   const events: GameEvent[] = [];
   resolve(game, events, at);
   return { game, events };
+}
+
+export function callNumber(game: GameModel, number: number, at = Date.now()): StepResult {
+  if (number < 1 || number > 90) return { game, events: [] };
+  const drawn = game.drawn ?? [];
+  const marking = !drawn.includes(number);
+  const changes: MarkChange[] = [];
+  for (const player of game.players) {
+    for (const cell of player.cells) {
+      if (!cell.hasNumber || cell.number !== number || cell.marked === marking) continue;
+      changes.push({ playerId: player.id, row: cell.row, col: cell.col, marked: marking });
+    }
+  }
+  const stepped = changes.length ? applyMarkChanges(game, changes, at) : { game, events: [] as GameEvent[] };
+  const next = stepped.events.length ? stepped.game : structuredClone(game);
+  next.drawn = marking ? [...(next.drawn ?? drawn), number] : (next.drawn ?? drawn).filter((value) => value !== number);
+  return { game: next, events: stepped.events };
 }
 
 export function applyMarkChanges(game: GameModel, changes: MarkChange[], at = Date.now()): StepResult {

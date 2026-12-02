@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { audio } from "./audio/AudioManager";
-import { openCamera } from "./camera/openCamera";
 import type { GameModel } from "./game/model";
 import {
   deleteSheet,
@@ -45,9 +44,7 @@ export function App() {
   const [players, setPlayers] = useState<PlayerDraft[]>(slots([]));
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [saved, setSaved] = useState<GameModel | null>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
   const [introReady, setIntroReady] = useState(false);
-  const [cameraError, setCameraError] = useState("");
   const [playerError, setPlayerError] = useState("");
   const [session, setSession] = useState(0);
   const [bootError, setBootError] = useState("");
@@ -84,13 +81,10 @@ export function App() {
 
   function stopMedia() {
     audio.stop();
-    stream?.getTracks().forEach((track) => track.stop());
-    setStream(null);
   }
 
-  async function begin(resume: boolean) {
+  function begin(resume: boolean) {
     setPlayerError("");
-    setCameraError("");
     audio.unlock();
     audio.volume = settings.volume;
     setIntroReady(resume);
@@ -99,16 +93,6 @@ export function App() {
     if (!resume) {
       const names = players.map((player) => player.name.trim()).filter((name, index) => name && players[index].sheetId);
       void audio.intro(names).then(() => setIntroReady(true));
-    }
-    try {
-      const next = await openCamera({
-        deviceId: settings.deviceId || undefined,
-        facingMode: settings.facingMode,
-        width: settings.resolution,
-      });
-      setStream(next);
-    } catch {
-      setCameraError("Autorisez la caméra dans le navigateur. En ligne, le site doit être en HTTPS. Vous pouvez aussi charger une image ou une vidéo de test.");
     }
   }
 
@@ -123,7 +107,7 @@ export function App() {
           canResume={Boolean(saved && !saved.finished)}
           onSheets={() => setRoute({ name: "sheets" })}
           onPlay={() => setRoute({ name: "players" })}
-          onResume={() => void begin(true)}
+          onResume={() => begin(true)}
         />
       ) : null}
       {route.name === "sheets" ? (
@@ -187,7 +171,7 @@ export function App() {
           players={players}
           onChange={updatePlayers}
           onBack={() => setRoute({ name: "home" })}
-          onStart={() => void begin(false)}
+          onStart={() => begin(false)}
           error={playerError}
         />
       ) : null}
@@ -197,12 +181,9 @@ export function App() {
           players={players}
           sheets={sheets}
           settings={settings}
-          stream={stream}
           resume={route.resume ? saved : null}
           introReady={introReady}
-          cameraError={cameraError}
           onSettings={updateSettings}
-          onStream={setStream}
           onExit={() => {
             stopMedia();
             setRoute({ name: "home" });

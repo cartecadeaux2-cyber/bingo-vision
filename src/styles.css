@@ -130,6 +130,37 @@ button { cursor: pointer; }
 }
 .phase-2 { background: #4a3018; color: #ffd7a8; }
 .phase-3 { background: #1d3a2c; color: var(--green); }
+.caller { margin: 8px 0 18px; }
+.caller-last {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(48px, 10vw, 84px);
+  line-height: 0.9;
+}
+.caller-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+.caller-grid button {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-raise);
+  font-weight: 750;
+  padding: 0;
+}
+.caller-grid button.called { background: var(--copper); color: #1a100c; }
+.caller-grid button.last { outline: 2px solid var(--gold); }
+.finish-banner {
+  margin: 8px 0 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--bg-raise);
+  border: 1px solid var(--line);
+}
+.finish-banner h2 { font-family: var(--display); font-size: 36px; margin: 0 0 8px; }
 .player-bar, .player-setup, .sheet-list { display: grid; gap: 12px; }
 .player-bar { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 16px; }
 .player-setup { grid-template-columns: repeat(2, 1fr); }

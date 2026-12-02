@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { audio } from "../audio/AudioManager";
 import { evaluateCard, phaseLabel, type Phase } from "../bingo/engine";
-import { listCameras, openCamera } from "../camera/openCamera";
 import {
-  applyMarkChanges,
+  callNumber,
   commitGame,
   createGame,
   historyFrom,
@@ -11,15 +10,13 @@ import {
   type GameEvent,
   type GameModel,
   type HistoryState,
-  type MarkChange,
   type PlayerSeed,
 } from "../game/model";
 import { saveGame } from "../persistence/db";
 import type { PlayerDraft, Settings, SheetRecord } from "../types";
 import { CardGrid } from "./CardGrid";
-import { DebugPanel } from "./DebugPanel";
-import { startVision, type DebugSnapshot, type VisionControl, type WatchCard } from "./visionLoop";
-import { occupancyMask } from "../vision/match";
+
+const NUMBERS = Array.from({ length: 90 }, (_, index) => index + 1);
 
 function seeds(players: PlayerDraft[], sheets: SheetRecord[]): PlayerSeed[] {
   const ready: PlayerSeed[] = [];
@@ -47,29 +44,6 @@ function seeds(players: PlayerDraft[], sheets: SheetRecord[]): PlayerSeed[] {
   return ready;
 }
 
-function watchOf(game: GameModel, sheets: SheetRecord[]): WatchCard[] {
-  return game.players.map((player) => {
-    const numbers = Array<number | null>(27).fill(null);
-    for (const cell of player.cells) numbers[cell.row * 9 + cell.col] = cell.number;
-    const sheet = sheets.find((item) => item.id === player.sheetId);
-    const cardIndex = Math.max(0, sheet?.cards.findIndex((item) => item.id === player.cardId) ?? 0);
-    return {
-      id: player.id,
-      mask: occupancyMask(player.cells),
-      numbers,
-      label: `${player.name} · carton ${cardIndex + 1}`,
-    };
-  });
-}
-
-function marksOf(game: GameModel): Map<string, boolean> {
-  const marks = new Map<string, boolean>();
-  for (const player of game.players) {
-    for (const cell of player.cells) marks.set(`${player.id}:${cell.row}:${cell.col}`, cell.marked);
-  }
-  return marks;
-}
-
 function eventLabel(event: GameEvent): string {
   if (event.type === "CASE_MARKED") return `${event.name} · ${event.number ?? "case"} masqué`;
   if (event.type === "CASE_UNMARKED") return `${event.name} · ${event.number ?? "case"} retiré`;
@@ -81,51 +55,48 @@ function eventLabel(event: GameEvent): string {
   return "Partie terminée";
 }
 
+function placesOf(game: GameModel, sheets: SheetRecord[], number: number): string[] {
+  const places: string[] = [];
+  for (const card of game.players) {
+    if (!card.cells.some((cell) => cell.hasNumber && cell.number === number)) continue;
+    const sheet = sheets.find((item) => item.id === card.sheetId);
+    const index = Math.max(0, sheet?.cards.findIndex((item) => item.id === card.cardId) ?? 0);
+    places.push(`${card.name} · carton ${index + 1}`);
+  }
+  return places;
+}
+
 export function GameScreen({
   players,
   sheets,
   settings,
-  stream,
   resume,
   introReady,
-  cameraError,
   onSettings,
-  onStream,
   onExit,
   onNewGame,
 }: {
   players: PlayerDraft[];
   sheets: SheetRecord[];
   settings: Settings;
-  stream: MediaStream | null;
   resume: GameModel | null;
   introReady: boolean;
-  cameraError: string;
   onSettings: (settings: Settings) => void;
-  onStream: (stream: MediaStream | null) => void;
   onExit: () => void;
   onNewGame: () => void;
 }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const overlayRef = useRef<HTMLCanvasElement>(null);
-  const controlRef = useRef<VisionControl | null>(null);
-  const settingsRef = useRef(settings);
-  const historyRef = useRef<HistoryState>(
-    historyFrom(resume ?? createGame(seeds(players, sheets)).game),
-  );
+  const historyRef = useRef<HistoryState>(historyFrom(resume ?? createGame(seeds(players, sheets)).game));
   const [history, setHistory] = useState(historyRef.current);
-  const [status, setStatus] = useState("En attente de la caméra");
-  const [debug, setDebug] = useState<DebugSnapshot | null>(null);
-  const [count, setCount] = useState<string | null>(null);
-  const [live, setLive] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const liveRef = useRef(false);
-  const pausedRef = useRef(false);
-  settingsRef.current = settings;
-  historyRef.current = history;
-  liveRef.current = live && !paused;
-  pausedRef.current = paused;
+  const game = history.present;
+  const drawn = game.drawn ?? [];
+  const last = drawn[drawn.length - 1] ?? null;
+  const groups = new Map<string, typeof game.players>();
+  for (const card of game.players) {
+    const owner = card.ownerId || card.id;
+    const list = groups.get(owner) ?? [];
+    list.push(card);
+    groups.set(owner, list);
+  }
 
   function speak(events: GameEvent[]) {
     for (const event of events) {
@@ -143,83 +114,17 @@ export function GameScreen({
     speak(events);
   }
 
-  function apply(changes: MarkChange[]) {
-    const step = applyMarkChanges(historyRef.current.present, changes);
-    if (!step.events.length) return;
+  function call(number: number) {
+    if (!introReady || game.finished) return;
+    const before = historyRef.current.present;
+    const step = callNumber(before, number);
+    if (step.game === before) return;
+    const added = (step.game.drawn ?? []).includes(number) && !(before.drawn ?? []).includes(number);
+    if (added) audio.callNumber(number);
     commit(step.game, step.events);
   }
 
-  useEffect(() => {
-    const video = videoRef.current;
-    const overlay = overlayRef.current;
-    if (!video || !overlay) return;
-    if (stream) {
-      video.srcObject = stream;
-      video.src = "";
-      void video.play().catch(() => undefined);
-    }
-    const control = startVision({
-      video,
-      overlay,
-      getRunning: () => liveRef.current,
-      getSettings: () => settingsRef.current,
-      getCards: () => watchOf(historyRef.current.present, sheets),
-      getMarks: () => marksOf(historyRef.current.present),
-      onMarks: (changes) => apply(changes),
-      onDebug: setDebug,
-      onStatus: setStatus,
-    });
-    controlRef.current = control;
-    void listCameras().then(setDevices).catch(() => undefined);
-    return () => control.stop();
-    // Le flux est la seule raison de relancer la boucle.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stream]);
-
-  useEffect(() => {
-    if (!introReady || live) return;
-    const steps = ["3", "2", "1", "GO"];
-    let index = 0;
-    setCount(steps[0]);
-    const timer = window.setInterval(() => {
-      index += 1;
-      if (index >= steps.length) {
-        window.clearInterval(timer);
-        setCount(null);
-        setLive(true);
-        return;
-      }
-      setCount(steps[index]);
-    }, 700);
-    return () => window.clearInterval(timer);
-  }, [introReady, live]);
-
-  const game = history.present;
-  const groups = new Map<string, typeof game.players>();
-  for (const card of game.players) {
-    const owner = card.ownerId || card.id;
-    const list = groups.get(owner) ?? [];
-    list.push(card);
-    groups.set(owner, list);
-  }
-
-  async function useFile(file: File) {
-    stream?.getTracks().forEach((track) => track.stop());
-    onStream(null);
-    const url = URL.createObjectURL(file);
-    const video = videoRef.current;
-    if (!video) return;
-    video.srcObject = null;
-    video.src = url;
-    await video.play().catch(() => undefined);
-  }
-
-  async function switchCamera(deviceId: string) {
-    const next = await openCamera({ deviceId, width: settings.resolution });
-    stream?.getTracks().forEach((track) => track.stop());
-    onStream(next);
-    onSettings({ ...settings, deviceId });
-  }
+  const places = last == null ? [] : placesOf(game, sheets, last);
 
   return (
     <section className="screen game">
@@ -228,37 +133,47 @@ export function GameScreen({
           <p className="eyebrow">En jeu</p>
           <h1>Bingo Vision</h1>
         </div>
-        <div className="actions tight">
-          <span className={`phase phase-${game.phase}`}>{phaseLabel(game.phase as Phase)}</span>
-          <button type="button" className="btn" onClick={() => setPaused((value) => !value)}>
-            {paused ? "Reprendre la vision" : "Pause vision"}
-          </button>
-          <button type="button" className="btn ghost" onClick={() => onSettings({ ...settings, debug: !settings.debug })}>
-            Diagnostic
+        <span className={`phase phase-${game.phase}`}>{phaseLabel(game.phase as Phase)}</span>
+      </header>
+      {game.finished ? (
+        <div className="finish-banner">
+          <h2>Partie terminée</h2>
+          <ul>
+            {game.winners
+              .filter((winner) => winner.phase === 3)
+              .map((winner) => (
+                <li key={winner.playerId}>Carton plein : {winner.name}</li>
+              ))}
+          </ul>
+          <button type="button" className="btn primary" onClick={onNewGame}>
+            Nouvelle partie
           </button>
         </div>
-      </header>
-      <div className="stage">
-        <video ref={videoRef} autoPlay playsInline muted />
-        <canvas ref={overlayRef} className="overlay" />
-        {count ? <div className="countdown">{count}</div> : null}
-        {game.finished ? (
-          <div className="finish">
-            <h2>Partie terminée</h2>
-            <ul>
-              {game.winners
-                .filter((winner) => winner.phase === 3)
-                .map((winner) => (
-                  <li key={winner.playerId}>Carton plein : {winner.name}</li>
-                ))}
-            </ul>
-            <button type="button" className="btn primary" onClick={onNewGame}>
-              Nouvelle partie
-            </button>
-          </div>
+      ) : null}
+      {!introReady ? <p className="status">Prêts à commencer…</p> : null}
+      <p className="lead">Tape le numéro qui sort. Il se coche sur chaque carton qui l'a.</p>
+      <div className="caller">
+        <p className="caller-last">{last == null ? "En attente du premier numéro" : last}</p>
+        {last != null ? (
+          <p className="status">{places.length ? places.join(" · ") : "Sur aucun carton enregistré"}</p>
         ) : null}
+        <div className="caller-grid">
+          {NUMBERS.map((number) => {
+            const called = drawn.includes(number);
+            return (
+              <button
+                key={number}
+                type="button"
+                className={called ? (number === last ? "called last" : "called") : ""}
+                disabled={!introReady || game.finished}
+                onClick={() => call(number)}
+              >
+                {number}
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <p className="status">{cameraError || status}</p>
       <div className="player-bar">
         {[...groups.entries()].map(([owner, cards]) => (
           <article key={owner}>
@@ -281,16 +196,7 @@ export function GameScreen({
                         {won ? " · bingo" : ""}
                       </span>
                     </h3>
-                    <CardGrid
-                      cells={player.cells}
-                      compact
-                      onToggle={(row, col) => {
-                        const cell = player.cells.find((item) => item.row === row && item.col === col);
-                        if (!cell?.hasNumber) return;
-                        apply([{ playerId: player.id, row, col, marked: !cell.marked }]);
-                        controlRef.current?.hold();
-                      }}
-                    />
+                    <CardGrid cells={player.cells} compact />
                   </section>
                 );
               })}
@@ -300,7 +206,7 @@ export function GameScreen({
       </div>
       <div className="event-log" aria-live="polite">
         {game.log.slice(-6).reverse().map((event) => (
-          <span key={event.key}>{eventLabel(event)}</span>
+          <span key={`${event.key}-${event.at}`}>{eventLabel(event)}</span>
         ))}
       </div>
       <div className="actions">
@@ -312,45 +218,10 @@ export function GameScreen({
             historyRef.current = next;
             setHistory(next);
             saveGame(next.present);
-            controlRef.current?.hold();
           }}
         >
-          Annuler la dernière action
+          Annuler le dernier numéro
         </button>
-        <button type="button" className="btn" onClick={() => controlRef.current?.resetReference()}>
-          Nouvelle référence
-        </button>
-        <label className="btn">
-          Image ou vidéo test
-          <input
-            className="file-input"
-            type="file"
-            accept="image/*,video/*"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void useFile(file);
-            }}
-          />
-        </label>
-        {devices.length > 1 ? (
-          <select value={settings.deviceId} onChange={(event) => void switchCamera(event.target.value)}>
-            {devices.map((device) => (
-              <option key={device.deviceId} value={device.deviceId}>
-                {device.label || "Caméra"}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        <label className="field inline">
-          Analyse {settings.visionFps}/s
-          <input
-            type="range"
-            min={2}
-            max={12}
-            value={settings.visionFps}
-            onChange={(event) => onSettings({ ...settings, visionFps: Number(event.target.value) })}
-          />
-        </label>
         <label className="field inline">
           Volume
           <input
@@ -373,7 +244,6 @@ export function GameScreen({
           Nouvelle partie
         </button>
       </div>
-      <DebugPanel snapshot={debug} phase={phaseLabel(game.phase)} open={settings.debug} />
     </section>
   );
 }

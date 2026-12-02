@@ -16,8 +16,7 @@ export function HomeScreen({
       <p className="eyebrow">Partie en direct</p>
       <h1>Bingo Vision</h1>
       <p className="lead">
-        La photo apprend les cartons une fois. Ensuite la caméra ne relit plus les numéros : elle voit les pièces qui les
-        couvrent.
+        La photo enregistre les feuilles une fois. En partie, tu tapes le numéro qui sort : il se coche sur les bons cartons.
       </p>
       <ol className="steps">
         <li>
@@ -30,7 +29,7 @@ export function HomeScreen({
         </li>
         <li>
           <strong>Table</strong>
-          <span>La caméra suit les pièces</span>
+          <span>Tu tapes le numéro sorti</span>
         </li>
       </ol>
       <div className="actions">
