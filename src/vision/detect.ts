@@ -186,7 +186,7 @@ function findPaperQuads(gray: GrayImage): Point[][] {
   const qx = new Int32Array(width * height);
   const qy = new Int32Array(width * height);
   const papers: { area: number; corners: Point[] }[] = [];
-  const minArea = width * height * 0.035;
+  const minArea = width * height * 0.012;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const start = y * width + x;

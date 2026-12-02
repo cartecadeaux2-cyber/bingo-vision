@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyH, homographyDestToSrc, orderQuad } from "../../src/vision/geometry";
 import { frenchList } from "../../src/audio/french";
 import { assessOcr } from "../../src/ocr/assess";
-import { matchCards, occupancyMask } from "../../src/vision/match";
+import { identifyByNumbers, matchCards, occupancyMask } from "../../src/vision/match";
 
 describe("géométrie", () => {
   it("renvoie les coins de destination vers le quadrilatère source", () => {
@@ -72,6 +72,35 @@ describe("association des cartons", () => {
         expect.objectContaining({ cardId: "a", liveIndex: 1 }),
       ]),
     );
+  });
+});
+
+describe("identité par quelques numéros", () => {
+  const numbers = (values: (number | null)[]) => {
+    const grid: (number | null)[] = Array(27).fill(null);
+    values.forEach((value, index) => {
+      grid[index] = value;
+    });
+    return grid;
+  };
+
+  it("reconnaît le carton dès que trois numéros collent", () => {
+    const lucas = numbers([null, 19, 26, null, null, 53]);
+    const emma = numbers([1, null, 20, null, 42]);
+    const seen = numbers([null, 19, 26, null, null, 53]);
+    expect(identifyByNumbers(
+      [
+        { id: "lucas", numbers: lucas },
+        { id: "emma", numbers: emma },
+      ],
+      seen,
+    )?.id).toBe("lucas");
+  });
+
+  it("refuse une lecture qui contredit le carton", () => {
+    const lucas = numbers([null, 19, 26, null, null, 53]);
+    const seen = numbers([null, 19, 26, null, null, 61]);
+    expect(identifyByNumbers([{ id: "lucas", numbers: lucas }], seen)).toBeNull();
   });
 });
 

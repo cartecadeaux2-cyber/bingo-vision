@@ -77,6 +77,12 @@ button { cursor: pointer; }
 .steps span, .hint, .status, .empty-note { color: var(--muted); }
 .error { color: #ffb1a8; }
 .banner { margin-bottom: 12px; }
+.screen.game .stage {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  height: min(58vh, 640px);
+}
 .stage {
   position: relative;
   height: min(52vh, 560px);
@@ -92,9 +98,9 @@ button { cursor: pointer; }
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #090a0c;
 }
-.stage canvas.overlay { pointer-events: none; }
+.stage video { background: #090a0c; }
+.stage canvas.overlay { pointer-events: none; background: transparent; }
 .countdown, .finish {
   position: absolute;
   inset: 0;
@@ -103,6 +109,15 @@ button { cursor: pointer; }
   background: rgba(10, 9, 8, 0.55);
   font-family: var(--display);
   font-size: 120px;
+}
+.countdown {
+  inset: 12px 12px auto auto;
+  width: auto;
+  height: auto;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgba(10, 9, 8, 0.72);
+  font-size: 40px;
 }
 .finish { font-size: 20px; text-align: center; }
 .finish h2 { font-family: var(--display); font-size: 48px; }
@@ -181,5 +196,5 @@ button { cursor: pointer; }
 @media (max-width: 900px) {
   .steps, .player-bar, .player-setup, .nudge { grid-template-columns: 1fr 1fr; }
   .editor-grid { grid-template-columns: repeat(9, minmax(42px, 1fr)); overflow-x: auto; }
-  .countdown { font-size: 84px; }
+  .countdown { font-size: 36px; }
 }

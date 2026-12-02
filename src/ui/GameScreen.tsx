@@ -47,14 +47,17 @@ function seeds(players: PlayerDraft[], sheets: SheetRecord[]): PlayerSeed[] {
   return ready;
 }
 
-function watchOf(game: GameModel): WatchCard[] {
+function watchOf(game: GameModel, sheets: SheetRecord[]): WatchCard[] {
   return game.players.map((player) => {
     const numbers = Array<number | null>(27).fill(null);
     for (const cell of player.cells) numbers[cell.row * 9 + cell.col] = cell.number;
+    const sheet = sheets.find((item) => item.id === player.sheetId);
+    const cardIndex = Math.max(0, sheet?.cards.findIndex((item) => item.id === player.cardId) ?? 0);
     return {
       id: player.id,
       mask: occupancyMask(player.cells),
       numbers,
+      label: `${player.name} · carton ${cardIndex + 1}`,
     };
   });
 }
@@ -160,7 +163,7 @@ export function GameScreen({
       overlay,
       getRunning: () => liveRef.current,
       getSettings: () => settingsRef.current,
-      getCards: () => watchOf(historyRef.current.present),
+      getCards: () => watchOf(historyRef.current.present, sheets),
       getMarks: () => marksOf(historyRef.current.present),
       onMarks: (changes) => apply(changes),
       onDebug: setDebug,

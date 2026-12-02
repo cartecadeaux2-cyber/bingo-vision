@@ -37,6 +37,29 @@ export interface CardMatch {
   score: number;
 }
 
+export function identifyByNumbers(
+  templates: { id: string; numbers: (number | null)[] }[],
+  seen: (number | null)[],
+): { id: string; agreed: number } | null {
+  const ranked = templates.map((template) => {
+    let agreed = 0;
+    let conflicts = 0;
+    for (let index = 0; index < seen.length; index += 1) {
+      const value = seen[index];
+      if (value == null) continue;
+      if ((template.numbers[index] ?? null) === value) agreed += 1;
+      else conflicts += 1;
+    }
+    return { id: template.id, agreed, conflicts };
+  });
+  ranked.sort((a, b) => b.agreed - a.agreed || a.conflicts - b.conflicts);
+  const best = ranked[0];
+  const second = ranked[1];
+  if (!best || best.conflicts > 0 || best.agreed < 3) return null;
+  if (second && second.conflicts === 0 && best.agreed - second.agreed < 2) return null;
+  return { id: best.id, agreed: best.agreed };
+}
+
 export function matchCards(
   templates: MatchCandidate[],
   live: LiveCard[],
