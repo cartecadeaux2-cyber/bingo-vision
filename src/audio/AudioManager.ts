@@ -251,14 +251,22 @@ export class AudioManager {
   }
 
   intro(names: string[]): Promise<void> {
+    const started = this.buffers.has("start") ? this.playBuffer("start") : null;
     return new Promise((resolve) => {
       this.enqueue({
         id: "intro",
         priority: 10,
         run: async () => {
-          await this.prepare();
-          this.hush();
-          const played = await this.playBuffer("start");
+          const token = this.token;
+          let played = false;
+          if (started) played = await started;
+          else {
+            await this.prepare();
+            if (token !== this.token) return resolve();
+            this.hush();
+            played = await this.playBuffer("start");
+          }
+          if (token !== this.token) return resolve();
           if (names.length) await this.speak(`Les joueurs sont ${frenchList(names)}.`);
           if (!played) {
             await this.speak("Prêts à commencer ?");

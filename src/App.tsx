@@ -50,6 +50,12 @@ export function App() {
   const [bootError, setBootError] = useState("");
 
   useEffect(() => {
+    const arm = () => audio.unlock();
+    window.addEventListener("pointerdown", arm);
+    return () => window.removeEventListener("pointerdown", arm);
+  }, []);
+
+  useEffect(() => {
     void (async () => {
       try {
         const [storedSheets, storedPlayers, storedSettings, storedGame] = await Promise.all([
