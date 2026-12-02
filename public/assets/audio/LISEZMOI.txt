@@ -1,0 +1,7 @@
+Déposez ici le fichier audio « Plus qu'un ».
+
+Nom attendu : plus-qu-un.mp3
+
+Le site le charge à l'adresse /assets/audio/plus-qu-un.mp3.
+S'il est absent, l'application prononce la phrase avec la synthèse vocale.
+S'il est présent, cette phrase n'est pas régénérée : le fichier est joué tel quel.

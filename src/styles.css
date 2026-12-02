@@ -1,0 +1,174 @@
+:root {
+  color-scheme: dark;
+  --bg: #12110f;
+  --bg-raise: #1d1a16;
+  --line: rgba(244, 236, 217, 0.14);
+  --paper: #f3ead7;
+  --paper-dim: #e4d9c4;
+  --ink: #1c1814;
+  --text: #f6f0e6;
+  --muted: #b7ab9a;
+  --copper: #e07a3d;
+  --copper-deep: #b85a24;
+  --gold: #f0c36a;
+  --green: #8fbf9f;
+  --red: #e15b4c;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  --font: "Segoe UI", "Avenir Next", "Trebuchet MS", sans-serif;
+  --display: "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 500px at 10% -10%, rgba(224, 122, 61, 0.16), transparent 50%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.app { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+.screen h1, .home h1 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(40px, 6vw, 68px);
+  line-height: 0.95;
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+.screen h2 { margin: 0; font-size: 18px; }
+.eyebrow {
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 12px;
+  color: var(--gold);
+}
+.lead { color: var(--muted); max-width: 62ch; line-height: 1.5; }
+.screen-head, .actions, .tab-row, .mini-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.screen-head { justify-content: space-between; }
+.actions { margin: 18px 0; }
+.actions.tight { margin: 0; }
+.btn {
+  border: 1px solid var(--line);
+  background: var(--bg-raise);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 12px 18px;
+  min-height: 44px;
+}
+.btn.primary { background: var(--copper); border-color: transparent; color: #1a100c; font-weight: 700; }
+.btn.primary:hover { background: #f0894b; }
+.btn.ghost { background: transparent; }
+.btn.danger { color: #ffd0c8; border-color: rgba(225, 91, 76, 0.5); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.file-input { display: none; }
+.steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0; }
+.steps li, .sheet-card, .player-card, .player-bar article, .debug-panel {
+  background: var(--bg-raise);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+}
+.steps strong { display: block; font-family: var(--display); font-size: 28px; }
+.steps span, .hint, .status, .empty-note { color: var(--muted); }
+.error { color: #ffb1a8; }
+.banner { margin-bottom: 12px; }
+.stage {
+  position: relative;
+  height: min(52vh, 560px);
+  background: #090a0c;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.stage.tall { height: min(62vh, 680px); }
+.stage video, .stage canvas.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #090a0c;
+}
+.stage canvas.overlay { pointer-events: none; }
+.countdown, .finish {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 9, 8, 0.55);
+  font-family: var(--display);
+  font-size: 120px;
+}
+.finish { font-size: 20px; text-align: center; }
+.finish h2 { font-family: var(--display); font-size: 48px; }
+.phase {
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: #3a2a1c;
+  color: var(--gold);
+  font-weight: 700;
+}
+.phase-2 { background: #4a3018; color: #ffd7a8; }
+.phase-3 { background: #1d3a2c; color: var(--green); }
+.player-bar, .player-setup, .sheet-list { display: grid; gap: 12px; }
+.player-bar { grid-template-columns: repeat(4, 1fr); margin-top: 16px; }
+.player-setup { grid-template-columns: repeat(2, 1fr); }
+.player-bar article.one-away { outline: 2px solid var(--gold); }
+.player-bar header, .sheet-card header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.bingo-grid {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 3px;
+  background: #2a241c;
+  padding: 3px;
+  border-radius: 10px;
+}
+.bingo-cell {
+  aspect-ratio: 1.05;
+  border: 0;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 750;
+  font-size: 13px;
+  min-width: 0;
+  padding: 0;
+}
+.bingo-grid.compact .bingo-cell { font-size: 11px; }
+.bingo-cell.empty { background: var(--paper-dim); }
+.bingo-cell.marked { background: var(--copper); color: white; }
+.bingo-cell:disabled { cursor: default; }
+.event-log { display: flex; gap: 8px; flex-wrap: wrap; min-height: 32px; margin-top: 8px; }
+.event-log span { background: rgba(255,255,255,0.04); border-radius: 999px; padding: 6px 10px; color: var(--muted); }
+.field, .nudge label { display: grid; gap: 6px; color: var(--muted); font-size: 14px; }
+.field input, .field select, .nudge input, .edit-cell input {
+  background: #0e0d0b;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+}
+.field.inline { min-width: 160px; }
+.sheet-canvas, .card-preview { width: 100%; border-radius: 16px; margin: 12px 0; background: #000; }
+.card-preview { max-height: 180px; object-fit: contain; }
+.editor-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.edit-cell { display: grid; gap: 4px; }
+.edit-cell input { width: 100%; text-align: center; padding: 8px 2px; }
+.edit-cell button { border: 0; background: transparent; color: var(--muted); font-size: 11px; min-height: 28px; }
+.edit-cell.check input { outline: 2px solid var(--gold); }
+.edit-cell.ok input, .edit-cell.manual input { outline: 2px solid var(--green); }
+.edit-cell.empty input { opacity: 0.55; }
+.nudge { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 16px; }
+.nudge fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 0; }
+.debug-panel { margin-top: 16px; }
+.debug-panel ul { max-height: 220px; overflow: auto; padding-left: 18px; color: var(--muted); }
+@media (max-width: 900px) {
+  .steps, .player-bar, .player-setup, .nudge { grid-template-columns: 1fr 1fr; }
+  .editor-grid { grid-template-columns: repeat(9, minmax(42px, 1fr)); overflow-x: auto; }
+  .countdown { font-size: 84px; }
+}
