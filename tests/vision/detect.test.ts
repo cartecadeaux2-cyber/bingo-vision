@@ -40,9 +40,9 @@ function syntheticSheet(): { raster: Raster; masks: string[] } {
   const masks: string[] = [];
   const origins = [48, 300, 552];
   const patterns = [
-    ["011010010", "100110001", "001001110"],
-    ["110001001", "001010100", "010100011"],
-    ["001100101", "100001011", "011010100"],
+    ["011010011", "100110101", "001011110"],
+    ["110101001", "001010110", "010110011"],
+    ["001100111", "100001111", "011010101"],
   ];
   origins.forEach((origin, cardIndex) => {
     const rows = patterns[cardIndex];
@@ -58,10 +58,10 @@ function syntheticSheet(): { raster: Raster; masks: string[] } {
         if (pattern[col] !== "1") continue;
         fill(
           raster,
-          x0 + col * cellW + 6,
-          origin + row * cellH + 8,
-          x0 + col * cellW + cellW - 6,
-          origin + row * cellH + cellH - 8,
+          x0 + col * cellW + 9,
+          origin + row * cellH + 13,
+          x0 + col * cellW + cellW - 9,
+          origin + row * cellH + cellH - 13,
           30,
         );
       }
@@ -87,14 +87,22 @@ describe("détection de feuille", () => {
     });
   });
 
-  it("retrouve des cartons réels, dont deux grilles exactes sur la feuille contrastée", () => {
+  it("retrouve les trois cartons réels et leurs cases", () => {
     const papel = detectSheet(loadJpeg("papel-1.jpg"), { maxWidth: 900 });
-    expect(papel.stats.signatures).toContain(".XX..XX.X/..X.XX.XX/X..XX.XX.");
-    expect(papel.stats.signatures).toContain(".X.XX.X.X/..XX.X.XX/XX..XX.X.");
-    const second = detectSheet(loadJpeg("papel-2.jpg"), { maxWidth: 900 });
-    expect(second.cards.length).toBeGreaterThanOrEqual(2);
-    const faint = detectSheet(loadJpeg("bingo-2.jpg"), { maxWidth: 900 });
-    expect(faint.cards.length).toBeGreaterThanOrEqual(1);
-    expect(faint.stats.occupied.some((count) => count >= 12 && count <= 18)).toBe(true);
+    expect(papel.stats.signatures, JSON.stringify(papel.stats)).toEqual([
+      ".XX..XX.X/..X.XX.XX/X..XX.XX.",
+      "X.X.X..XX/..XX.XX.X/XX.XX.X..",
+      ".X.XX.X.X/..XX.X.XX/XX..XX.X.",
+    ]);
+    const faint = detectSheet(loadJpeg("bingo-1.jpg"), { maxWidth: 900 });
+    expect(faint.stats.signatures, JSON.stringify(faint.stats)).toEqual([
+      "..XX.XX.X/.X.XX..XX/XX..X.XX.",
+      "XX..X.XX./.X.X.X.XX/..XX.XX.X",
+      "..X.XX.XX/X.XX.X..X/XX.XX.X..",
+    ]);
+    for (const name of ["papel-2.jpg", "bingo-2.jpg"]) {
+      const detection = detectSheet(loadJpeg(name), { maxWidth: 900 });
+      expect(detection.cards, `${name} ${JSON.stringify(detection.stats.signatures)}`).toHaveLength(3);
+    }
   });
 });

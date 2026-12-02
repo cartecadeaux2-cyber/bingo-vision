@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cardPreview, compressDataUrl } from "../calibration/browser";
 import { openCamera } from "../camera/openCamera";
+import { readStoredCell } from "../ocr/fill";
 import type { CardRecord, Settings, SheetRecord } from "../types";
 import { uid } from "../types";
 import { analyseCard, detectSheet, fallbackQuads, type DetectedCard } from "../vision/detect";
@@ -12,14 +13,9 @@ function toRecord(raster: Raster, card: DetectedCard, index: number): CardRecord
     index,
     corners: card.corners,
     previewDataUrl: cardPreview(raster, card.corners),
-    cells: card.cells.map((cell) => ({
-      row: cell.row,
-      col: cell.col,
-      number: null,
-      hasNumber: cell.hasNumber,
-      confidence: cell.confidence,
-      status: cell.hasNumber ? "check" : "empty",
-    })),
+    cells: card.cells.map((cell) =>
+      readStoredCell(raster, cell.corners, cell.row, cell.col, cell.hasNumber, cell.confidence),
+    ),
   };
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cardPreview, loadRaster } from "../calibration/browser";
 import { assessOcr } from "../ocr/assess";
+import { readStoredCell } from "../ocr/fill";
 import { cellCanvas } from "../ocr/preprocess";
 import { recognizeDigits } from "../ocr/recognize";
 import type { CardRecord, Point, SheetRecord, StoredCell } from "../types";
@@ -103,14 +104,7 @@ export function ValidateScreen({
         if (previous?.status === "manual" && previous.number != null && previous.hasNumber === cell.hasNumber) {
           return { ...previous, confidence: 1 };
         }
-        return {
-          row: cell.row,
-          col: cell.col,
-          number: null,
-          hasNumber: cell.hasNumber,
-          confidence: cell.confidence,
-          status: cell.hasNumber ? "check" : "empty",
-        } satisfies StoredCell;
+        return readStoredCell(raster, cell.corners, cell.row, cell.col, cell.hasNumber, cell.confidence);
       }),
     };
     setDraft((current) => ({
@@ -131,7 +125,13 @@ export function ValidateScreen({
         done += 1;
         setProgress(`Lecture ${done} / ${targets.length}`);
         const source = analysed?.cells.find((item) => item.row === cell.row && item.col === cell.col);
-        const canvas = cellCanvas(raster, source?.corners ?? cellQuad(card.corners, cell.row, cell.col));
+        const corners = source?.corners ?? cellQuad(card.corners, cell.row, cell.col);
+        const local = readStoredCell(raster, corners, cell.row, cell.col, true, cell.confidence);
+        if (local.number != null) {
+          updates.set(`${cell.row}:${cell.col}`, local);
+          continue;
+        }
+        const canvas = cellCanvas(raster, corners);
         if (!canvas) continue;
         const reading = await recognizeDigits(canvas);
         const assessment = assessOcr(cell.col, reading.text, reading.confidence);
@@ -174,14 +174,9 @@ export function ValidateScreen({
       index: draft.cards.length,
       corners: analysed.corners,
       previewDataUrl: cardPreview(raster, analysed.corners),
-      cells: analysed.cells.map((cell) => ({
-        row: cell.row,
-        col: cell.col,
-        number: null,
-        hasNumber: cell.hasNumber,
-        confidence: cell.confidence,
-        status: cell.hasNumber ? ("check" as const) : ("empty" as const),
-      })),
+      cells: analysed.cells.map((cell) =>
+        readStoredCell(raster, cell.corners, cell.row, cell.col, cell.hasNumber, cell.confidence),
+      ),
     };
     setDraft((current) => ({ ...current, cards: [...current.cards, created] }));
     setActive(draft.cards.length);
