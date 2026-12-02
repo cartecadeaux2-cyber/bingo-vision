@@ -116,12 +116,13 @@ export function GameScreen({
 
   function call(number: number) {
     if (!introReady || game.finished) return;
+    audio.unlock();
     const before = historyRef.current.present;
     const step = callNumber(before, number);
     if (step.game === before) return;
     const added = (step.game.drawn ?? []).includes(number) && !(before.drawn ?? []).includes(number);
-    if (added) audio.callNumber(number);
     commit(step.game, step.events);
+    if (added) audio.callNumber(number);
   }
 
   const places = last == null ? [] : placesOf(game, sheets, last);

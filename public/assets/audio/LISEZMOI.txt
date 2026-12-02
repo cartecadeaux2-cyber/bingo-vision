@@ -1,7 +1,15 @@
-Déposez ici le fichier audio « Plus qu'un ».
+Déposez ici les sons du jeu. Le site les joue tels quels.
 
-Nom attendu : plus-qu-un.mp3
+demarrage.mp3
+  Au moment de commencer la partie.
 
-Le site le charge à l'adresse /assets/audio/plus-qu-un.mp3.
-S'il est absent, l'application prononce la phrase avec la synthèse vocale.
-S'il est présent, cette phrase n'est pas régénérée : le fichier est joué tel quel.
+plus-qu-un.mp3
+  Quand il ne reste qu'un numéro sur un carton.
+
+bingo.mp3
+  Quand un carton gagne la manche (une ligne, puis deux lignes).
+  Sans ce fichier, un son court est joué à la place.
+
+victory.mp3
+  Musique du carton plein.
+  Sans ce fichier, une petite musique est jouée à la place.
