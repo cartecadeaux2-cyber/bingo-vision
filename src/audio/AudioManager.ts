@@ -26,6 +26,7 @@ export class AudioManager {
   private buffers = new Map<ClipName, AudioBuffer>();
   private fetched: Promise<void> | null = null;
   private nodes: Array<{ stop: () => void }> = [];
+  private plusClip: HTMLAudioElement | null = null;
 
   constructor() {
     if (typeof window === "undefined") return;
@@ -39,6 +40,7 @@ export class AudioManager {
   set volume(value: number) {
     this.level = value;
     if (this.master) this.master.gain.value = value;
+    if (this.plusClip) this.plusClip.volume = value;
   }
 
   unlock() {
@@ -59,6 +61,10 @@ export class AudioManager {
     this.token += 1;
     this.queue = [];
     this.stopNodes();
+    if (this.plusClip) {
+      this.plusClip.pause();
+      this.plusClip.currentTime = 0;
+    }
     window.speechSynthesis?.cancel();
   }
 
@@ -311,20 +317,49 @@ export class AudioManager {
     });
   }
 
-  oneAway(name: string, key: string) {
+  private plusFile(): HTMLAudioElement | null {
+    if (typeof Audio === "undefined") return null;
+    if (!this.plusClip) {
+      this.plusClip = new Audio("/assets/audio/plus-qu-un.mp3");
+      this.plusClip.preload = "auto";
+    }
+    this.plusClip.volume = this.level;
+    return this.plusClip;
+  }
+
+  private playPlusFile(): Promise<void> {
+    const clip = this.plusFile();
+    if (!clip || this.level <= 0) return Promise.resolve();
+    this.hush();
+    clip.volume = this.level;
+    try {
+      clip.currentTime = 0;
+    } catch {
+      /* le fichier se cale dès qu'il est prêt */
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clip.removeEventListener("ended", finish);
+        clip.removeEventListener("error", finish);
+        window.clearTimeout(timer);
+        resolve();
+      };
+      clip.addEventListener("ended", finish);
+      clip.addEventListener("error", finish);
+      const timer = window.setTimeout(finish, 8000);
+      void clip.play().catch(finish);
+    });
+  }
+
+  oneAway(_name: string, key: string) {
+    const done = this.playPlusFile();
     this.enqueue({
       id: key,
       priority: 50,
-      run: async () => {
-        const token = this.token;
-        await this.prepare();
-        if (token !== this.token) return;
-        this.hush();
-        const played = await this.playBuffer("plus");
-        if (token !== this.token) return;
-        if (played) await this.speak(name);
-        else await this.speak(`${name}, plus qu'un !`);
-      },
+      run: () => done,
     });
   }
 
