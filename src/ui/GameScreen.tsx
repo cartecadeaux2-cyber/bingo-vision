@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { audio } from "../audio/AudioManager";
+import { spokenDraw } from "../audio/french";
 import { evaluateCard, phaseLabel, type Phase } from "../bingo/engine";
 import {
   callNumber,
@@ -87,6 +88,11 @@ export function GameScreen({
 }) {
   const historyRef = useRef<HistoryState>(historyFrom(resume ?? createGame(seeds(players, sheets)).game));
   const [history, setHistory] = useState(historyRef.current);
+  const [paused, setPaused] = useState(false);
+  const [beat, setBeat] = useState<"spin" | "drop" | "call">("call");
+  const pauseRef = useRef(false);
+  const runId = useRef(0);
+  const epoch = useRef(0);
   const game = history.present;
   const drawn = game.drawn ?? [];
   const last = drawn[drawn.length - 1] ?? null;
@@ -98,34 +104,79 @@ export function GameScreen({
     groups.set(owner, list);
   }
 
-  function speak(events: GameEvent[]) {
-    for (const event of events) {
-      if (event.type === "ONE_AWAY" && event.name) audio.oneAway(event.name, event.key);
-      if (event.type === "BINGO" && event.name) audio.bingo(event.name, event.key);
-      if (event.type === "FULL_CARD" && event.name) audio.full(event.name, event.key);
-    }
-  }
-
-  function commit(nextGame: GameModel, events: GameEvent[]) {
+  function commit(nextGame: GameModel) {
     const next = commitGame(historyRef.current, nextGame);
     historyRef.current = next;
     setHistory(next);
     saveGame(nextGame);
-    speak(events);
   }
 
-  function call(number: number) {
-    if (!introReady || game.finished) return;
-    audio.unlock();
-    const before = historyRef.current.present;
-    const step = callNumber(before, number);
-    if (step.game === before) return;
-    const added = (step.game.drawn ?? []).includes(number) && !(before.drawn ?? []).includes(number);
-    commit(step.game, step.events);
-    if (added) audio.callNumber(number);
+  function hold() {
+    epoch.current += 1;
+    pauseRef.current = true;
+    setPaused(true);
+    setBeat("call");
+    audio.stop();
   }
+
+  function release() {
+    pauseRef.current = false;
+    setPaused(false);
+  }
+
+  useEffect(() => {
+    if (!introReady || paused) return;
+    const id = ++runId.current;
+    let cancelled = false;
+
+    const loop = async () => {
+      audio.unlock();
+      await new Promise((resolve) => window.setTimeout(resolve, 700));
+      while (!cancelled && runId.current === id && !pauseRef.current) {
+        const current = historyRef.current.present;
+        if (current.finished) return;
+        const pool = NUMBERS.filter((number) => !(current.drawn ?? []).includes(number));
+        if (!pool.length) return;
+        const number = pool[Math.floor(Math.random() * pool.length)];
+        const ticket = epoch.current;
+        const step = callNumber(current, number);
+        setBeat("spin");
+        const keepGoing = await audio.performDraw({
+          number,
+          speech: spokenDraw(step.events),
+          onDrop: () => {
+            if (!cancelled && runId.current === id && epoch.current === ticket && !pauseRef.current) setBeat("drop");
+          },
+          onReveal: () => {
+            if (cancelled || runId.current !== id || epoch.current !== ticket || pauseRef.current) return false;
+            const present = historyRef.current.present;
+            if (present !== current || (present.drawn ?? []).includes(number)) return false;
+            commit(step.game);
+            setBeat("call");
+            return true;
+          },
+        });
+        if (!keepGoing || cancelled || runId.current !== id || pauseRef.current) return;
+      }
+    };
+
+    void loop();
+    return () => {
+      cancelled = true;
+      runId.current += 1;
+      audio.stop();
+    };
+  }, [introReady, paused]);
 
   const places = last == null ? [] : placesOf(game, sheets, last);
+  const spinning = !paused && (beat === "spin" || beat === "drop");
+  let callerStatus = "L'animateur va sortir le premier numéro";
+  if (!introReady) callerStatus = "Prêts à commencer…";
+  else if (game.finished) callerStatus = "Partie terminée";
+  else if (paused) callerStatus = "En pause";
+  else if (beat === "spin") callerStatus = "La bille tourne…";
+  else if (beat === "drop") callerStatus = "La bille tombe…";
+  else if (last != null) callerStatus = places.length ? places.join(" · ") : "Sur aucun carton enregistré";
 
   return (
     <section className="screen game">
@@ -151,29 +202,24 @@ export function GameScreen({
           </button>
         </div>
       ) : null}
-      {!introReady ? <p className="status">Prêts à commencer…</p> : null}
-      <p className="lead">Tape le numéro qui sort. Il se coche sur chaque carton qui l'a.</p>
-      <div className="caller">
-        <p className="caller-last">{last == null ? "En attente du premier numéro" : last}</p>
-        {last != null ? (
-          <p className="status">{places.length ? places.join(" · ") : "Sur aucun carton enregistré"}</p>
+      <p className="lead">L'animateur fait tourner la roulette. Quand la bille tombe, le numéro se coche sur les cartons.</p>
+      <div className={`caller${spinning ? " spinning" : ""}`}>
+        <p className="caller-status" aria-live="polite">{callerStatus}</p>
+        <p key={last ?? "none"} className="caller-last" aria-live="assertive">
+          {last == null ? "—" : last}
+        </p>
+        {drawn.length ? (
+          <>
+            <p className="caller-caption">Numéros sortis</p>
+            <div className="called-strip">
+              {drawn.map((number) => (
+                <span key={number} className={number === last ? "latest" : ""}>
+                  {number}
+                </span>
+              ))}
+            </div>
+          </>
         ) : null}
-        <div className="caller-grid">
-          {NUMBERS.map((number) => {
-            const called = drawn.includes(number);
-            return (
-              <button
-                key={number}
-                type="button"
-                className={called ? (number === last ? "called last" : "called") : ""}
-                disabled={!introReady || game.finished}
-                onClick={() => call(number)}
-              >
-                {number}
-              </button>
-            );
-          })}
-        </div>
       </div>
       <div className="player-bar">
         {[...groups.entries()].map(([owner, cards]) => (
@@ -211,10 +257,14 @@ export function GameScreen({
         ))}
       </div>
       <div className="actions">
+        <button type="button" className="btn primary" disabled={!introReady || game.finished} onClick={() => (paused ? release() : hold())}>
+          {paused ? "Reprendre" : "Pause"}
+        </button>
         <button
           type="button"
           className="btn"
           onClick={() => {
+            hold();
             const next = undoGame(historyRef.current);
             historyRef.current = next;
             setHistory(next);

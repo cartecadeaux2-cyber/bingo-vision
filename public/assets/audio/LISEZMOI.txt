@@ -4,12 +4,14 @@ demarrage.mp3
   Au moment de commencer la partie.
 
 plus-qu-un.mp3
-  Quand il ne reste qu'un numéro sur un carton.
+  Quand il ne reste qu'un numéro. Le prénom est dit juste après.
+  Ce son passe avant l'annonce du numéro, et il coupe la roulette.
 
 bingo.mp3
-  Quand un carton gagne la manche (une ligne, puis deux lignes).
+  Quand une ligne, deux lignes, ou le carton plein est gagné.
   Sans ce fichier, un son court est joué à la place.
 
 victory.mp3
-  Musique du carton plein.
+  Musique de victoire, pour une ligne, deux lignes, et le carton plein.
+  Elle suit le son bingo.
   Sans ce fichier, une petite musique est jouée à la place.

@@ -131,28 +131,48 @@ button { cursor: pointer; }
 .phase-2 { background: #4a3018; color: #ffd7a8; }
 .phase-3 { background: #1d3a2c; color: var(--green); }
 .caller { margin: 8px 0 18px; }
+.caller-status {
+  margin: 0 0 6px;
+  min-height: 1.4em;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.caller.spinning .caller-status { color: var(--gold); }
 .caller-last {
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(48px, 10vw, 84px);
+  font-size: clamp(72px, 16vw, 128px);
   line-height: 0.9;
+  animation: caller-pop 0.4s ease;
 }
-.caller-grid {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+@keyframes caller-pop {
+  from { transform: scale(0.9); color: var(--gold); }
+  to { transform: scale(1); }
+}
+.caller-caption {
+  margin: 14px 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.called-strip {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin-top: 12px;
+  max-height: 132px;
+  overflow: auto;
 }
-.caller-grid button {
-  min-height: 44px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
+.called-strip span {
+  min-width: 32px;
+  padding: 4px 6px;
+  border-radius: 8px;
   background: var(--bg-raise);
-  font-weight: 750;
-  padding: 0;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
 }
-.caller-grid button.called { background: var(--copper); color: #1a100c; }
-.caller-grid button.last { outline: 2px solid var(--gold); }
+.called-strip span.latest { background: var(--copper); color: #1a100c; }
 .finish-banner {
   margin: 8px 0 16px;
   padding: 16px;

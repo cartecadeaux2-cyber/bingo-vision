@@ -16,7 +16,7 @@ export function HomeScreen({
       <p className="eyebrow">Partie en direct</p>
       <h1>Bingo Vision</h1>
       <p className="lead">
-        La photo enregistre les feuilles une fois. En partie, tu tapes le numéro qui sort : il se coche sur les bons cartons.
+        La photo enregistre les feuilles une fois. En partie, l'animateur sort les numéros : la bille tourne, elle tombe, et le numéro se coche tout seul.
       </p>
       <ol className="steps">
         <li>
@@ -29,7 +29,7 @@ export function HomeScreen({
         </li>
         <li>
           <strong>Table</strong>
-          <span>Tu tapes le numéro sorti</span>
+          <span>L'animateur sort les numéros</span>
         </li>
       </ol>
       <div className="actions">
